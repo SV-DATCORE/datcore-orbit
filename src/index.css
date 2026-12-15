@@ -1,0 +1,2077 @@
+@import "tailwindcss";
+
+/* ---------------------------------------------------------------- Right to left (Arabic)
+   `setActiveLang` sets <html dir="rtl">: flex rows, text and the logical properties (ms / pe / start /
+   text-start, margin-inline…) mirror on their own. Tracking would cut the joins between cursive
+   letters, so it is off everywhere; Segoe UI carries Arabic, Tahoma / Noto Sans Arabic back it up, and
+   tight leading gets room for the dots and marks above and below the line. */
+[dir="rtl"] *,
+[dir="rtl"] *::before,
+[dir="rtl"] *::after {
+  letter-spacing: normal !important;
+}
+html[dir="rtl"] {
+  font-family: "Segoe UI", "Tahoma", "Noto Sans Arabic", sans-serif;
+}
+[dir="rtl"] :is(.leading-none, .leading-tight, .leading-\[1\.05\]) {
+  line-height: 1.3;
+}
+/* Arrows that mean « forward / back / more » point the other way (`scale`, so an inline `transform`
+   such as a disclosure rotation still composes with it). Media transport, clocks and charts never flip. */
+[dir="rtl"] .rtl-flip {
+  scale: -1 1;
+}
+/* Switches: the thumb rests at the start and slides to the end. The text and glyph inside read normally. */
+[dir="rtl"] .lgt {
+  transform: scaleX(-1);
+}
+[dir="rtl"] .lgt :is(.lgt-text, .lgt-icon) {
+  transform: scaleX(-1);
+}
+/* A truncated line is often a Latin name (device, song, window title): it takes its own direction, so
+   the ellipsis cuts its end, never its beginning. */
+[dir="rtl"] .truncate {
+  unicode-bidi: plaintext;
+}
+
+:root {
+  --lb-surface: rgba(22, 22, 26, 0.72);
+  --lb-border: 1px solid rgba(255, 255, 255, 0.14);
+  --lb-card: rgba(255, 255, 255, 0.07);
+  --lb-card-border: transparent;
+  --lb-card-hover: rgba(255, 255, 255, 0.12);
+  --lb-text: #f5f5f7;
+  --lb-muted: rgba(235, 235, 245, 0.62);
+  --lb-faint: rgba(235, 235, 245, 0.34);
+  --lb-track: rgba(255, 255, 255, 0.12);
+  --lb-backdrop: blur(28px) saturate(180%);
+  --lb-menu: rgba(28, 28, 32, 0.9);
+  --lb-shadow: 0 10px 40px rgba(0, 0, 0, 0.4);
+  --lb-accent: #0a84ff;
+  --lb-height: 42px;
+  --lb-padding: 4px;
+  --lb-padding-x: 8px;
+  --lb-gap: 5px;
+  --lb-unit: 88px;
+  --lb-radius: 21px;
+  --lb-card-radius: 16px;
+  /* Floating menus / popovers; rows inside are concentric (outer - padding). */
+  --lb-menu-radius: 20px;
+  --lb-icon: 26px;
+  --lb-font: 12px;
+  --lb-small: 10px;
+  --lb-large: 17px;
+  --lb-green: #30d158;
+  --lb-amber: #ffb340;
+  --lb-red: #ff453a;
+  --lb-purple: #bf5af2;
+  font-family: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  font-size: var(--lb-font);
+  color: var(--lb-text);
+  -webkit-font-smoothing: antialiased;
+  font-feature-settings: "tnum" 1;
+}
+
+html,
+body,
+#root {
+  margin: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: transparent;
+  user-select: none;
+}
+
+/* Modal windows have their own opaque-ish surface. */
+html[data-window="picker"] body,
+html[data-window="settings"] body {
+  background: transparent;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+}
+
+input,
+textarea {
+  font: inherit;
+  color: inherit;
+  user-select: text;
+}
+
+.lb-noscroll {
+  scrollbar-width: none;
+}
+
+.lb-scroll-button {
+  display: grid;
+  place-items: center;
+  position: relative;
+  flex-shrink: 0;
+  align-self: stretch;
+  padding: 0;
+  border: 0;
+  border-radius: var(--lb-card-radius);
+  background: transparent;
+  color: var(--lb-text);
+  cursor: pointer;
+}
+.lb-scroll-button:enabled:is(:hover, :focus-visible) {
+  background: var(--lb-track);
+}
+.lb-scroll-button:disabled {
+  opacity: 0.28;
+  cursor: default;
+}
+.lb-pill.lb-clear .lb-scroll-button {
+  background: var(--lb-surface);
+}
+
+/* Dock widget strip: a 20 px alpha fade on the end(s) still hiding widgets instead of a hard clip (Mode Clear
+   capsules showed it most). DockContainer sets `data-fade` from the scroll position; logical, so RTL fades left. */
+.lb-strip[data-fade] {
+  --fade-to: to right;
+  --fade-s: 0px;
+  --fade-e: 0px;
+  -webkit-mask-image: linear-gradient(var(--fade-to), #0000, #000 var(--fade-s), #000 calc(100% - var(--fade-e)), #0000);
+  mask-image: linear-gradient(var(--fade-to), #0000, #000 var(--fade-s), #000 calc(100% - var(--fade-e)), #0000);
+}
+.lb-strip[data-fade~="start"] {
+  --fade-s: 20px;
+}
+.lb-strip[data-fade~="end"] {
+  --fade-e: 20px;
+}
+[dir="rtl"] .lb-strip[data-fade] {
+  --fade-to: to left;
+}
+.lb-pill[data-orient="vertical"] .lb-strip[data-fade] {
+  --fade-to: to bottom;
+}
+.lb-noscroll::-webkit-scrollbar {
+  display: none;
+}
+
+.lb-thin-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: var(--lb-track) transparent;
+}
+
+.lb-pill {
+  /* The two 1px edges are part of the bar's border-box, including on a side dock. */
+  --lb-cell: calc(var(--lb-height) - 2 * var(--lb-padding) - 2px);
+  background: var(--lb-surface);
+  border: var(--lb-border);
+  border-radius: var(--lb-radius);
+  backdrop-filter: var(--lb-backdrop);
+  -webkit-backdrop-filter: var(--lb-backdrop);
+  /* Specular top lip + faint bottom bounce over the theme shadow (CSS themes; live glass replaces it). */
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.22), inset 0 -1px 0 rgb(255 255 255 / 0.06), var(--lb-shadow);
+}
+/* Widget capsules in the bar read as inset glass, like the shader's rim. */
+.lb-pill .lb-card {
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.1), inset 0 0 0 1px rgb(255 255 255 / 0.05);
+}
+
+/* Liquid Glass specular rim: 1px ring, bright top-left, faint cool/warm chroma on the far edges.
+   Paint-only (no blur), so it is free to stack on any container. */
+.lb-glass-rim {
+  position: relative;
+}
+.lb-glass-rim::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  padding: 1px;
+  border-radius: inherit;
+  pointer-events: none;
+  background: linear-gradient(
+    135deg in oklch,
+    rgb(255 255 255 / 0.55),
+    rgb(255 255 255 / 0.12) 28%,
+    rgb(255 255 255 / 0.05) 55%,
+    oklch(78% 0.1 240 / 0.3) 82%,
+    oklch(85% 0.09 70 / 0.28)
+  );
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
+}
+
+/* Glass capsule (selected nav row, dock slot hover): lighter fill + inner highlight, no blur. */
+.lb-glass-capsule {
+  background: linear-gradient(180deg, rgb(255 255 255 / 0.2), rgb(255 255 255 / 0.1));
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.35), inset 0 0 0 1px rgb(255 255 255 / 0.1), 0 4px 14px rgb(0 0 0 / 0.22);
+}
+
+.lb-card {
+  background: var(--lb-card);
+  border-radius: var(--lb-card-radius);
+  transition: background-color 160ms ease;
+}
+.lb-card:hover {
+  background: var(--lb-card-hover);
+}
+
+.lb-menu {
+  background: var(--lb-menu);
+  border: var(--lb-border);
+  border-radius: var(--lb-menu-radius);
+  backdrop-filter: blur(30px) saturate(180%);
+  -webkit-backdrop-filter: blur(30px) saturate(180%);
+  box-shadow: var(--lb-shadow);
+}
+
+/* Hoverable list row (volume devices, launcher results). */
+.lb-row {
+  transition: background-color 120ms ease;
+}
+.lb-row:hover {
+  background: var(--lb-card-hover);
+}
+.lb-row[data-active="true"] {
+  background: color-mix(in srgb, var(--lb-accent) 26%, transparent);
+}
+
+.lb-muted {
+  color: var(--lb-muted);
+}
+.lb-faint {
+  color: var(--lb-faint);
+}
+
+.lb-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  background: transparent;
+  border-radius: 999px;
+  cursor: default;
+  transition: background-color 140ms ease, transform 120ms ease;
+}
+.lb-icon-btn:hover {
+  background: var(--lb-card-hover);
+}
+.lb-icon-btn:active {
+  transform: scale(0.92);
+}
+.lb-icon-btn:focus-visible,
+.lb-focus:focus-visible {
+  outline: 2px solid var(--lb-accent);
+  outline-offset: 1px;
+}
+
+@keyframes lb-toast-in-up {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+@keyframes lb-toast-in-down {
+  from {
+    opacity: 0;
+    transform: translateY(-14px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+/* Settings / widget picker: windows are created on demand, so the content eases in on mount and
+   eases out (ipc.closeWindow sets data-closing) before the window is destroyed. Transform + opacity only. */
+html:is([data-window="settings"], [data-window="picker"], [data-window="setup"]) #root > * {
+  transform-origin: 50% 60%;
+  animation: lb-window-in 320ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+html:is([data-window="settings"], [data-window="picker"], [data-window="setup"])[data-closing="true"] #root > * {
+  pointer-events: none;
+  animation: lb-window-out 170ms cubic-bezier(0.4, 0, 1, 1) forwards;
+}
+@keyframes lb-window-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.965);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes lb-window-out {
+  to {
+    opacity: 0;
+    transform: translateY(6px) scale(0.975);
+  }
+}
+/* Settings fills its acrylic window: scaling the content would pull it off the static backdrop, so it only fades. */
+html[data-window="settings"] #root > * {
+  animation-name: lb-fade-in;
+  animation-duration: 180ms;
+}
+html[data-window="settings"][data-closing="true"] #root > * {
+  animation-name: lb-fade-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  html:is([data-window="settings"], [data-window="picker"], [data-window="setup"]) #root > * {
+    animation-name: lb-fade-in;
+    animation-duration: 120ms;
+  }
+  html:is([data-window="settings"], [data-window="picker"], [data-window="setup"])[data-closing="true"] #root > * {
+    animation-name: lb-fade-out;
+    animation-duration: 90ms;
+  }
+}
+@keyframes lb-fade-in {
+  from { opacity: 0; }
+}
+@keyframes lb-fade-out {
+  to { opacity: 0; }
+}
+
+@keyframes lb-pop-in {
+  from {
+    opacity: 0;
+    transform: scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+@keyframes lb-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.45;
+  }
+}
+
+.lb-pop {
+  /* Expo-out: arrives fast, settles softly (no overshoot wobble on a 140 ms snap). */
+  animation: lb-pop-in 210ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+/* « Micro »: recording dot while an app is listening (a whole call long). Stepped like every loop on the dock:
+   ~15 updates/s instead of re-presenting the transparent dock window at the display rate. */
+.lb-mic-dot {
+  animation: lb-mic-pulse 1.6s steps(12) infinite;
+}
+@keyframes lb-mic-pulse {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+/* `CardFlow` (ui.tsx) drives the card itself while it runs. */
+.lb-pop[data-liquid] {
+  animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    /* Without it an infinite animation (mic dot, quota alert) restarted every 1 ms: a flicker. */
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+  }
+}
+
+/* Clock flyout second hand: sweeps on the compositor; reduced motion falls back to the inline per-second rotation. */
+.lb-sweep {
+  transform-box: view-box;
+  transform-origin: 50% 50%;
+  /* 30 updates/s (0.2° each): smooth to the eye, not one frame per refresh at 240 Hz. */
+  animation: lb-sweep 60s steps(1800) infinite;
+}
+@keyframes lb-sweep {
+  to { transform: rotate(360deg); }
+}
+/* « Mode économie »: the second hand ticks once a second instead of sweeping at the display rate. */
+html[data-eco="true"] .lb-sweep {
+  animation-timing-function: steps(60);
+}
+@media (prefers-reduced-motion: reduce) {
+  .lb-sweep {
+    animation: none !important;
+  }
+}
+
+/* macOS-style dock icon motion. Runs on the <img> (the slot and icon wrapper belong to lib/magnify.ts).
+   --lb-away: -1 docked bottom (icons jump up), 1 docked top. */
+.lb-dock-img {
+  transform-origin: 50% calc(50% - 50% * var(--lb-away, -1));
+  transition: transform 180ms cubic-bezier(0.2, 0.9, 0.3, 1.2), filter 180ms ease;
+}
+.lb-dock-launch {
+  /* Easing is per keyframe (gravity): decelerate up, accelerate down, soft recovery from the squash. */
+  animation: lb-dock-launch 660ms infinite;
+}
+.lb-drop-target {
+  transform: translateY(calc(6px * var(--lb-away, -1))) scale(1.14);
+  filter: brightness(0.78);
+}
+@keyframes lb-dock-launch {
+  0% { transform: translateY(0); animation-timing-function: cubic-bezier(0.22, 0.61, 0.36, 1); }
+  42% { transform: translateY(calc(14px * var(--lb-away, -1))); animation-timing-function: cubic-bezier(0.55, 0, 0.78, 0.4); }
+  /* landing squash */
+  84% { transform: translateY(0) scale(1.06, 0.93); animation-timing-function: cubic-bezier(0.3, 0.7, 0.4, 1); }
+  100% { transform: translateY(0) scale(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lb-dock-launch {
+    animation: none !important;
+  }
+}
+
+/* Hairline inside every widget card (visible on matte liquid glass, transparent elsewhere).
+   An inset shadow rather than a real border so card content keeps its exact geometry. */
+.lb-card {
+  box-shadow: inset 0 0 0 1px var(--lb-card-border);
+}
+
+/* Counters, timers and percentages never jitter as digits change. */
+.lb-card,
+.lb-menu,
+.lb-pill {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Dock magnification (src/lib/magnify.ts drives the variables; nothing changes at rest). */
+.lb-icon-btn[data-mag] {
+  transform: translate3d(var(--mag-shift-x, 0px), var(--mag-shift-y, 0px), 0);
+  /* Driven per frame by the spring: a CSS transition on top would lag behind the cursor. */
+  transition: background-color 140ms ease;
+}
+.lb-icon-btn[data-mag]:active {
+  transform: translate3d(var(--mag-shift-x, 0px), var(--mag-shift-y, 0px), 0) scale(0.92);
+}
+[data-mag-icon] {
+  transform: translate3d(var(--mag-lift-x, 0px), var(--mag-lift-y, 0px), 0) scale(var(--mag-scale, 1));
+  transform-origin: 50% 50%;
+}
+/* Live island (LiveIsland.tsx): spring-opened pill above the dock for track changes / USB drives. */
+.lb-island {
+  color: var(--lb-text);
+  background: var(--lb-menu);
+  border: var(--lb-border);
+  backdrop-filter: blur(20px) saturate(170%);
+}
+.lb-island-text {
+  animation: lb-island-text 260ms ease 120ms both;
+}
+@keyframes lb-island-text {
+  from {
+    opacity: 0;
+    filter: blur(4px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lb-island {
+    transition: opacity 150ms ease !important;
+  }
+  .lb-island-text {
+    animation: none;
+  }
+}
+
+.lb-mag-label {
+  position: absolute;
+  left: 0;
+  z-index: 40;
+  pointer-events: none;
+  white-space: nowrap;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: var(--lb-small);
+  font-weight: 600;
+  color: var(--lb-text);
+  background: var(--lb-menu);
+  border: var(--lb-border);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.28);
+  backdrop-filter: blur(20px) saturate(170%);
+  -webkit-backdrop-filter: blur(20px) saturate(170%);
+  opacity: 0;
+  transition: opacity 120ms ease;
+}
+
+/* Dock hidden behind a fullscreen app: nothing is visible, so nothing animates. */
+html[data-hidden="true"] *,
+html[data-hidden="true"] *::before,
+html[data-hidden="true"] *::after {
+  animation-play-state: paused !important;
+}
+
+/* Hidden-icons chevron tile + its tray card (HiddenTrayButton). */
+.lb-tray-chevron svg {
+  transition: transform 160ms ease, opacity 160ms ease;
+}
+.lb-tray-chevron:hover svg {
+  transform: translateY(var(--lb-chevron-nudge, -1px));
+  opacity: 1;
+}
+.lb-tray-cell {
+  /* Concentric with the 14px card and 8px padding. */
+  border-radius: 6px;
+  transition: transform 140ms cubic-bezier(0.2, 0.9, 0.3, 1.2), filter 140ms ease;
+}
+.lb-tray-cell:hover,
+.lb-tray-cell:focus-visible {
+  transform: scale(1.06);
+  filter: drop-shadow(0 0 7px rgba(255, 255, 255, 0.3));
+}
+.lb-tray-cell:active {
+  transform: scale(0.94);
+}
+.lb-tray-tip {
+  /* Portalled to <body>, viewport coordinates: above every popover card. */
+  position: fixed;
+  z-index: 110;
+  pointer-events: none;
+  /* `left` is set (clamped inside the window) by HiddenTrayButton. */
+  transform: translateY(calc(-100% - 9px));
+  white-space: nowrap;
+  padding: 4px 10px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 500;
+  color: #fff;
+  background: rgba(48, 48, 52, 0.96);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.35);
+}
+.lb-tray-tip[data-below] {
+  transform: translateY(9px);
+}
+.lb-menu-row:hover {
+  background: var(--lb-card-hover);
+}
+
+/* AI quota highlight (automation « Alerte de quota IA »): amber at the threshold, red when critical. */
+.lb-card[data-alert="warn"] {
+  box-shadow: inset 0 0 0 1.5px rgba(255, 159, 10, 0.8), 0 0 14px rgba(255, 159, 10, 0.28);
+}
+/* The pulse fades a ring in and out (opacity, on the compositor): a box-shadow keyframe repainted the card every
+   frame for as long as the alert lasted. */
+.lb-card[data-alert="critical"] {
+  box-shadow: inset 0 0 0 1.5px rgba(255, 69, 58, 0.55), 0 0 10px rgba(255, 69, 58, 0.22);
+}
+.lb-card[data-alert="critical"]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  box-shadow: inset 0 0 0 1.5px rgba(255, 69, 58, 0.95), inset 0 0 12px rgba(255, 69, 58, 0.32);
+  /* Stepped (~15 updates/s): it can stay on for hours. */
+  animation: lb-alert-pulse 2.4s steps(18) infinite;
+}
+@keyframes lb-alert-pulse {
+  50% {
+    opacity: 0;
+  }
+}
+
+/* ---------------------------------------------------------------- Windows button */
+
+/* Squircle concentric with the bar's left rounding: bar radius - bar padding - bar border. */
+.lb-winbtn {
+  position: relative;
+  z-index: 1;
+  width: calc(var(--lb-height) - 2 * var(--lb-padding) - 2px);
+  height: calc(var(--lb-height) - 2 * var(--lb-padding) - 2px);
+  margin-inline-end: var(--lb-gap);
+  border: 1px solid var(--lb-track);
+  border-radius: calc(var(--lb-radius) - var(--lb-padding) - 1px);
+  background: var(--lb-card);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.1);
+  cursor: default;
+  transition: background-color 160ms ease, transform 120ms ease;
+}
+.lb-winbtn:hover {
+  background: var(--lb-card-hover);
+}
+.lb-winbtn:active:not(:has(.lb-winbtn-grip:active)) {
+  transform: scale(0.94);
+}
+/* Resize grip on the button's end edge: a 6 px hit strip, a short bar shows on hover. */
+.lb-winbtn-grip {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: 0;
+  width: 6px;
+  cursor: ew-resize;
+  touch-action: none;
+  z-index: 2;
+}
+.lb-winbtn-grip::after {
+  content: "";
+  position: absolute;
+  inset-block: 30%;
+  inset-inline-start: 2px;
+  width: 2px;
+  border-radius: 1px;
+  background: var(--lb-muted);
+  opacity: 0;
+  transition: opacity 160ms ease;
+}
+.lb-winbtn:hover .lb-winbtn-grip::after,
+.lb-winbtn-grip:active::after {
+  opacity: 1;
+}
+
+/* ---------------------------------------------------------------- Ambiance Musique */
+
+/* Registered so the cover colors interpolate (600 ms) between tracks. */
+@property --lb-amb-1 {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: transparent;
+}
+@property --lb-amb-2 {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: transparent;
+}
+@property --lb-amb-3 {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: transparent;
+}
+
+.lb-ambient {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 42% 150% at 10% 50% in oklch, color-mix(in oklch, var(--lb-amb-1) 40%, transparent), transparent 72%),
+    radial-gradient(ellipse 42% 150% at 52% 50% in oklch, color-mix(in oklch, var(--lb-amb-2) 30%, transparent), transparent 72%),
+    radial-gradient(ellipse 42% 150% at 92% 50% in oklch, color-mix(in oklch, var(--lb-amb-3) 34%, transparent), transparent 72%);
+  opacity: 0;
+  transition: opacity 600ms ease;
+}
+.lb-pill[data-ambient="on"] .lb-ambient {
+  opacity: 1;
+}
+.lb-pill[data-ambient="on"]:not(.lb-clear) {
+  box-shadow: var(--lb-shadow), 0 0 26px -6px color-mix(in oklch, var(--lb-amb-1) 55%, transparent);
+}
+
+/* ---------------------------------------------------------------- live liquid glass */
+
+/* The shader draws the rim, the bevel and a drop shadow from the deformed capsule SDF, so the
+   rectangular CSS shadow would not follow the droplet. */
+/* Solid themes under the shader (« Effet de bulle »): same SDF shadow, theme colours kept. */
+.lb-pill[data-glass="solid"] {
+  box-shadow: none;
+}
+.lb-pill[data-glass="live"] {
+  box-shadow: none;
+  /* Over a bright desktop the glass stays clear and only the foreground changes: white fades to the
+     Frost White ink (--glass-contrast-boost 0..1, eased 350 ms by LiquidGlassCanvas, WCAG contrast). */
+  --lb-text: color-mix(in oklch, #f5f5f7, #111113 calc(var(--glass-contrast-boost, 0) * 100%));
+  --lb-muted: color-mix(in oklch, rgb(235 235 245 / 0.7), rgb(60 60 67 / 0.7) calc(var(--glass-contrast-boost, 0) * 100%));
+  --lb-faint: color-mix(in oklch, rgb(235 235 245 / 0.4), rgb(60 60 67 / 0.4) calc(var(--glass-contrast-boost, 0) * 100%));
+  color: var(--lb-text);
+  /* The white type keeps its soft shadow; dark ink needs none. */
+  text-shadow: 0 1px 3px rgb(0 0 0 / calc(0.65 * (1 - var(--glass-contrast-boost, 0))));
+}
+.lb-pill[data-glass="live"][data-ambient="on"]:not(.lb-clear) {
+  /* The shader draws the music tint and glow inside / around the deformed capsule. */
+  box-shadow: none;
+}
+.lb-pill[data-glass="live"] .lb-ambient {
+  display: none;
+}
+.lb-pill[data-glass="live"] svg {
+  filter: drop-shadow(0 1px 1.5px rgb(0 0 0 / calc(0.65 * (1 - var(--glass-contrast-boost, 0)))));
+}
+
+/* ---------------------------------------------------------------- full-bleed album art */
+
+.lb-media-cover,
+.lb-media-cover:hover {
+  /* Light type over the scrim in every theme (Frost White included). */
+  --lb-text: #fff;
+  --lb-muted: rgb(255 255 255 / 0.78);
+  --lb-card-hover: rgb(255 255 255 / 0.18);
+  background: #0b0d12;
+  color: #fff;
+  text-shadow: 0 1px 2px rgb(0 0 0 / 0.55);
+}
+.lb-cover {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: inherit;
+  pointer-events: none;
+  animation: lb-cover-in 350ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+@keyframes lb-cover-in {
+  from {
+    opacity: 0;
+    transform: scale(1.08);
+  }
+}
+.lb-cover-scrim {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background: linear-gradient(90deg in oklch, rgba(8, 10, 14, 0.76) 0%, rgba(8, 10, 14, 0.38) 50%, rgba(8, 10, 14, 0.74) 100%);
+  /* Concentric 1px inner glass rim. */
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.22);
+}
+.lb-cover-hit {
+  position: absolute;
+  inset: 0;
+  border: none;
+  padding: 0;
+  background: transparent;
+  border-radius: inherit;
+  cursor: default;
+}
+
+/* Seek bar on the media tile's bottom edge: a 3 px line in a 9 px hit strip, 5 px on hover. */
+/* The 9px hit strip spans the card's bottom edge; the visible track hugs it (ends 2px above the edge, grows upward
+   on hover) so the text the tile lifts by 6px (MediaController `aboveSeek`) never sits under it. */
+.lb-seek {
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: 0;
+  height: 9px;
+  display: flex;
+  align-items: flex-end;
+  padding-bottom: 2px;
+  box-sizing: border-box;
+  border-radius: 999px;
+  z-index: 1;
+}
+.lb-seek-track {
+  width: 100%;
+  height: 3px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--lb-track);
+  transition: height 120ms ease;
+}
+.lb-seek:hover .lb-seek-track,
+.lb-seek:focus-visible .lb-seek-track {
+  height: 4px;
+}
+
+/* Title over artist, kept clear of the seek bar: at compact (32px card) the two lines tighten a little; at xs (28px)
+   they share one « Title · Artist » line. The flyout and the tooltip keep the full text. */
+.lb-media-meta {
+  line-height: 1.25;
+}
+[data-size="compact"] .lb-media-meta {
+  line-height: 1.12;
+}
+[data-size="xs"] .lb-media-meta {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+  line-height: 1.2;
+}
+[data-size="xs"] .lb-media-title {
+  flex: 0 1 auto;
+}
+/* The artist gives way first (to nothing, its « · » with it): the title only truncates once the artist is gone. */
+[data-size="xs"] .lb-media-sub {
+  flex: 0 100 auto;
+  overflow: hidden;
+}
+[data-size="xs"] .lb-media-sub::before {
+  content: "·";
+  color: var(--lb-muted);
+}
+/* No room for the Liner badge on the single xs line (it ran under the transport buttons); the flyout keeps it. */
+[data-size="xs"] .lb-media-sub .lb-liner-pill {
+  display: none;
+}
+/* Scaled, never resized, and never transitioned: any running transition re-presents the whole dock window at the
+   display rate for as long as music plays (a width one also re-laid out the fill every frame). SeekBar ticks about
+   once per 0.4 px of travel instead, which reads as continuous. The bar is always LTR. */
+.lb-seek-fill {
+  height: 100%;
+  border-radius: inherit;
+  background: var(--lb-text);
+  opacity: 0.85;
+  transform-origin: left center;
+}
+.lb-media-cover .lb-seek-track {
+  background: rgb(255 255 255 / 0.22);
+}
+
+/* "Spotify 45 %" while the wheel sets the playing app's volume. */
+.lb-media-volume {
+  position: absolute;
+  inset: 4px;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 0 10px;
+  border-radius: inherit;
+  font-weight: 600;
+  font-size: var(--lb-small);
+  color: #fff;
+  background: rgb(8 10 14 / 0.72);
+  animation: lb-pop-in 160ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+@media (prefers-reduced-motion: reduce) {
+  .lb-seek-fill,
+  .lb-seek-track,
+  .lb-media-volume {
+    transition: none;
+    animation: none;
+  }
+}
+
+/* ---------------------------------------------------------------- Fully transparent theme */
+
+/* No fill anywhere on the bar: the dock capsule, the Start tile, app groups, search, media and widget pills
+   (Mode Clear's floating capsules too) keep only a 1 px hairline. Flyouts are portalled out of .lb-pill and keep
+   their readable glass. Type and icons get a soft shadow so they hold on bright and dark wallpapers. */
+[data-theme="transparent"] .lb-pill,
+[data-theme="transparent"] .lb-pill .lb-card:not(:hover),
+[data-theme="transparent"] .lb-pill .lb-winbtn,
+[data-theme="transparent"] .lb-pill [data-instance]::before {
+  background: transparent !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+[data-theme="transparent"] .lb-pill:not(.lb-clear) {
+  box-shadow: none;
+}
+/* The AI quota alert keeps its amber / red ring. */
+[data-theme="transparent"] .lb-pill .lb-card:not([data-alert]),
+[data-theme="transparent"] .lb-pill [data-instance]::before {
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.18);
+}
+[data-theme="transparent"] .lb-pill .lb-winbtn {
+  border-color: rgb(255 255 255 / 0.18);
+  box-shadow: none;
+}
+[data-theme="transparent"] .lb-pill .lb-ambient {
+  opacity: 0;
+}
+/* « Contour » off, every theme: no border, inner lip or tile ring on the bar (the shader drops its rim too, rim 0).
+   After the transparent rules so equal selectors win. */
+.lb-pill[data-outline="off"],
+.lb-pill[data-outline="off"] .lb-winbtn {
+  border-color: transparent !important;
+}
+.lb-pill[data-outline="off"]:not([data-glass]) {
+  box-shadow: var(--lb-shadow-drop);
+}
+.lb-pill[data-outline="off"] .lb-winbtn,
+.lb-pill[data-outline="off"] .lb-card:not([data-alert]),
+.lb-pill[data-outline="off"] [data-instance]::before {
+  box-shadow: none;
+}
+[data-theme="transparent"] .lb-pill {
+  text-shadow: 0 1px 2px rgb(0 0 0 / 0.55), 0 0 1px rgb(0 0 0 / 0.4);
+}
+[data-theme="transparent"] .lb-pill :is(svg, img) {
+  filter: drop-shadow(0 1px 1.5px rgb(0 0 0 / 0.5));
+}
+
+/* ---------------------------------------------------------------- Mode Clear */
+
+/* The bar surface goes away; positions do not move (each capsule is a pseudo-element). */
+.lb-pill.lb-clear {
+  background: transparent !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+.lb-pill.lb-clear .lb-ambient {
+  opacity: 0;
+}
+.lb-pill [data-instance]::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  border-radius: var(--lb-card-radius);
+  background: var(--lb-menu);
+  box-shadow: inset 0 0 0 1px var(--lb-track), inset 0 1px 0 rgb(255 255 255 / 0.08);
+  opacity: 0;
+  transition: opacity 220ms ease, box-shadow 600ms ease;
+}
+.lb-pill.lb-clear [data-instance]::before {
+  opacity: 1;
+}
+.lb-pill.lb-clear .lb-winbtn {
+  background: var(--lb-menu);
+}
+.lb-pill.lb-clear .lb-apps-sep {
+  opacity: 0;
+}
+/* Clear + Ambiance: the glow moves to the capsules, strongest behind the media widget. */
+.lb-pill.lb-clear[data-ambient="on"] [data-instance]::before {
+  box-shadow: inset 0 0 0 1px var(--lb-track), 0 0 14px -3px color-mix(in oklch, var(--lb-amb-1) 50%, transparent);
+}
+.lb-pill.lb-clear[data-ambient="on"] [data-widget="media"]::before {
+  background:
+    radial-gradient(ellipse 80% 130% at 18% 50% in oklch, color-mix(in oklch, var(--lb-amb-1) 36%, transparent), transparent 75%),
+    radial-gradient(ellipse 70% 130% at 86% 50% in oklch, color-mix(in oklch, var(--lb-amb-2) 30%, transparent), transparent 75%),
+    var(--lb-menu);
+  box-shadow: inset 0 0 0 1px var(--lb-track), 0 0 22px -2px color-mix(in oklch, var(--lb-amb-1) 62%, transparent);
+}
+
+/* ---------------------------------------------------------------- Hover label (lib/tooltips.ts, replaces native tooltips) */
+
+.lb-tip {
+  position: fixed;
+  inset: 0 auto auto 0;
+  z-index: 2147483647;
+  max-width: min(320px, calc(100vw - 8px));
+  padding: 4px 8px;
+  border: 1px solid rgb(255 255 255 / 0.12);
+  border-radius: 8px;
+  background: var(--lb-menu);
+  color: var(--lb-text);
+  font-size: calc(var(--lb-small) + 1px);
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+  pointer-events: none;
+  animation: lb-tip-in 120ms ease-out;
+}
+.lb-tip[hidden] {
+  display: none;
+}
+@keyframes lb-tip-in {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lb-tip {
+    animation: none;
+  }
+}
+
+/* ---------------------------------------------------------------- Window previews (app icon hover) */
+
+/* Slides between adjacent icons instead of re-opening (transform: no layout per frame). */
+.lb-preview {
+  transition: transform 220ms cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+.lb-preview-card {
+  background: var(--lb-menu);
+  border: 1px solid rgb(255 255 255 / 0.12);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.08), var(--lb-shadow);
+  backdrop-filter: blur(30px) saturate(170%);
+  -webkit-backdrop-filter: blur(30px) saturate(170%);
+  color: var(--lb-text);
+}
+.lb-preview-up {
+  transform-origin: bottom center;
+  animation: lb-preview-in-up 170ms cubic-bezier(0.2, 0.9, 0.3, 1.1);
+}
+.lb-preview-down {
+  transform-origin: top center;
+  animation: lb-preview-in-down 170ms cubic-bezier(0.2, 0.9, 0.3, 1.1);
+}
+@keyframes lb-preview-in-up {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.97);
+  }
+}
+@keyframes lb-preview-in-down {
+  from {
+    opacity: 0;
+    transform: translateY(-8px) scale(0.97);
+  }
+}
+.lb-preview-item {
+  transition: background-color 140ms ease;
+}
+.lb-preview-item:hover,
+.lb-preview-item:focus-within {
+  background: var(--lb-card-hover);
+}
+.lb-preview-item[data-active="true"] {
+  box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--lb-accent) 55%, transparent);
+}
+.lb-preview-close {
+  background: transparent;
+  color: var(--lb-text);
+  opacity: 0;
+  transition: opacity 120ms ease, background-color 120ms ease;
+}
+.lb-preview-item:hover .lb-preview-close,
+.lb-preview-item:focus-within .lb-preview-close {
+  opacity: 1;
+}
+.lb-preview-close:hover {
+  background: var(--lb-red);
+  color: #fff;
+}
+.lb-preview-ctl:hover {
+  background: rgb(255 255 255 / 0.16);
+  color: var(--lb-text);
+}
+.lb-preview-ctl:disabled {
+  opacity: 0 !important;
+  pointer-events: none;
+}
+html[data-preview="on"] .lb-mag-label {
+  visibility: hidden;
+}
+
+/* ---------------------------------------------------------------- Liquid Glass toggle (LiquidGlassToggle.tsx)
+   Frosted pill track + an oversized glass lens (132 % of the track height) holding a 1.16x copy of the
+   track, counter-translated with the same spring so it stays pinned under the glass. Geometry comes from
+   inline custom properties (--lgt-h / -w / -tw / -th / -x / -x-off / -x-on). */
+.lgt {
+  --lgt-accent: var(--lgt-glow, var(--lb-accent, #0a84ff));
+  --lgt-ease: cubic-bezier(0.34, 1.36, 0.64, 1);
+  position: relative;
+  flex-shrink: 0;
+  width: var(--lgt-w);
+  height: var(--lgt-h);
+  padding: 0;
+  border: 0;
+  background: none;
+  border-radius: calc(var(--lgt-h) / 2);
+  cursor: pointer;
+  isolation: isolate;
+}
+.lgt:disabled {
+  cursor: default;
+  opacity: 0.45;
+}
+/* Accent underglow beneath the ON track. */
+.lgt::before {
+  content: "";
+  position: absolute;
+  inset: 30% 10% -18%;
+  z-index: -1;
+  border-radius: inherit;
+  background: var(--lgt-accent);
+  filter: blur(calc(var(--lgt-h) * 0.32));
+  opacity: 0;
+  transition: opacity 280ms ease;
+}
+.lgt[aria-checked="true"]::before {
+  opacity: 0.5;
+}
+.lgt-face {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: var(--lgt-w);
+  height: var(--lgt-h);
+  border-radius: calc(var(--lgt-h) / 2);
+  overflow: hidden;
+}
+.lgt-face-main {
+  box-shadow: 0 calc(var(--lgt-h) * 0.12) calc(var(--lgt-h) * 0.36) calc(var(--lgt-h) * -0.14) rgb(0 0 0 / 0.4);
+}
+.lgt-layer {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  transition: opacity 280ms ease;
+}
+/* Matte themes: the ON track takes the theme tile, lifted on dark tiles and deepened on light ones so it stands off the menu. */
+[data-theme="obsidian"], [data-theme="cobalt"], [data-theme="purple"], [data-theme="teal"], [data-theme="cerulean"], [data-theme="black"] {
+  --lgt-on-bg: linear-gradient(180deg, color-mix(in oklch, var(--lb-surface), white 30%), color-mix(in oklch, var(--lb-surface), white 16%));
+  --lgt-glow: color-mix(in oklch, var(--lb-surface), white 62%);
+  --gel-top: color-mix(in oklch, var(--lb-surface), white 18%);
+  --gel-bottom: var(--lb-surface);
+}
+[data-theme="beige"], [data-theme="frost"], [data-theme="rose"], [data-theme="orange"] {
+  --lgt-on-bg: linear-gradient(180deg, color-mix(in oklch, var(--lb-surface), black 22%), color-mix(in oklch, var(--lb-surface), black 34%));
+  --lgt-glow: color-mix(in oklch, var(--lb-surface), black 58%);
+  --gel-top: color-mix(in oklch, var(--lb-surface), black 8%);
+  --gel-bottom: color-mix(in oklch, var(--lb-surface), black 22%);
+}
+.lgt-layer-off {
+  background: linear-gradient(135deg, rgb(235 238 245 / 0.92), rgb(205 210 220 / 0.88));
+  box-shadow: inset 0 1px 2px rgb(20 28 44 / 0.2), inset 0 -1px 0 rgb(255 255 255 / 0.7);
+}
+.lgt-layer-on {
+  opacity: 0;
+  background: var(--lgt-on-bg, linear-gradient(180deg, rgb(32 38 52 / 0.94), rgb(18 22 32 / 0.92)));
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.09),
+    inset 0 calc(var(--lgt-h) * -0.3) calc(var(--lgt-h) * 0.42) calc(var(--lgt-h) * -0.2) color-mix(in oklch, var(--lgt-accent) 60%, transparent);
+}
+.lgt[aria-checked="true"] .lgt-layer-on {
+  opacity: 1;
+}
+.lgt[aria-checked="true"] .lgt-layer-off {
+  opacity: 0;
+}
+.lgt-text {
+  position: absolute;
+  top: 0;
+  display: flex;
+  height: 100%;
+  align-items: center;
+  justify-content: center;
+  font-size: calc(var(--lgt-h) * 0.4);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  transition: opacity 220ms ease, filter 220ms ease;
+}
+.lgt-text-off {
+  left: calc(var(--lgt-x-off) + var(--lgt-tw));
+  right: 0;
+  color: rgb(38 44 58 / 0.8);
+}
+.lgt-text-on {
+  left: 0;
+  right: calc(var(--lgt-w) - var(--lgt-x-on));
+  color: rgb(178 192 208);
+  opacity: 0;
+  filter: blur(4px);
+}
+.lgt[aria-checked="true"] .lgt-text-on {
+  opacity: 1;
+  filter: none;
+}
+.lgt[aria-checked="true"] .lgt-text-off {
+  opacity: 0;
+  filter: blur(4px);
+}
+.lgt-thumb {
+  position: absolute;
+  left: 0;
+  top: calc((var(--lgt-h) - var(--lgt-th)) / 2);
+  width: var(--lgt-tw);
+  height: var(--lgt-th);
+  overflow: hidden;
+  border-radius: 46% / 40%;
+  transform: translateX(var(--lgt-x));
+  transition: transform 280ms var(--lgt-ease), scale 160ms ease;
+  background: radial-gradient(120% 80% at 50% 10%, rgb(255 255 255 / 0.34), rgb(255 255 255 / 0.06) 55%, rgb(255 255 255 / 0.14));
+  backdrop-filter: blur(1.5px) saturate(1.4);
+  box-shadow:
+    0 calc(var(--lgt-h) * 0.2) calc(var(--lgt-h) * 0.42) calc(var(--lgt-h) * -0.12) rgb(0 0 0 / 0.4),
+    0 1px 2px rgb(0 0 0 / 0.22);
+}
+.lgt[aria-checked="true"] .lgt-thumb {
+  background: radial-gradient(120% 80% at 50% 10%, rgb(255 255 255 / 0.18), rgb(16 20 30 / 0.3) 60%, rgb(255 255 255 / 0.06));
+}
+.lgt:active:not(:disabled) .lgt-thumb {
+  scale: 1.07 0.95;
+}
+/* The magnified copy of the track: scaled about the lens centre, counter-moved with the thumb. */
+.lgt-lens {
+  position: absolute;
+  inset: 0;
+  transform: scale(1.16);
+}
+.lgt-lens > .lgt-face {
+  transform: translate(calc(-1 * var(--lgt-x)), calc((var(--lgt-th) - var(--lgt-h)) / 2));
+  transition: transform 280ms var(--lgt-ease);
+}
+.lgt-icon {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  transition: opacity 200ms ease, filter 200ms ease;
+}
+.lgt-glyph {
+  display: grid;
+  place-items: center;
+  color: #fff;
+  filter: drop-shadow(0 0 calc(var(--lgt-h) * 0.16) rgb(255 255 255 / 0.9)) drop-shadow(0 1px 1px rgb(30 40 60 / 0.5));
+}
+.lgt-icon-on .lgt-glyph {
+  filter: drop-shadow(0 0 calc(var(--lgt-h) * 0.2) color-mix(in oklch, var(--lgt-accent) 70%, white)) drop-shadow(0 0 1px rgb(255 255 255 / 0.9));
+}
+.lgt-glyph > svg {
+  width: calc(var(--lgt-h) * 0.5);
+  height: calc(var(--lgt-h) * 0.5);
+}
+.lgt-dot {
+  width: calc(var(--lgt-h) * 0.28);
+  height: calc(var(--lgt-h) * 0.28);
+  border-radius: 50%;
+  background: currentColor;
+}
+.lgt-icon-on,
+.lgt[aria-checked="true"] .lgt-icon-off {
+  opacity: 0;
+  filter: blur(4px);
+}
+.lgt[aria-checked="true"] .lgt-icon-on {
+  opacity: 1;
+  filter: none;
+}
+/* Specular 1 px rim, red / cyan dispersion on the curved sides, top lip and bottom thickness. */
+.lgt-rim {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  box-shadow:
+    inset 0 0 0 1px rgb(255 255 255 / 0.65),
+    inset 1.5px 0 1.5px -0.5px rgb(255 64 96 / 0.5),
+    inset -1.5px 0 1.5px -0.5px rgb(64 224 255 / 0.5),
+    inset 0 calc(var(--lgt-h) * 0.12) calc(var(--lgt-h) * 0.16) calc(var(--lgt-h) * -0.06) rgb(255 255 255 / 0.55),
+    inset 0 calc(var(--lgt-h) * -0.14) calc(var(--lgt-h) * 0.22) calc(var(--lgt-h) * -0.08) rgb(0 0 0 / 0.24);
+}
+@media (prefers-reduced-motion: reduce) {
+  .lgt::before,
+  .lgt * {
+    transition-duration: 1ms !important;
+  }
+}
+
+/* ---------------------------------------------------------------- Setup Wizard (SetupWizard.tsx) */
+.lgw-slide {
+  animation: lgw-in-next 380ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.lgw-slide[data-dir="back"] {
+  animation-name: lgw-in-back;
+}
+/* RTL: the next step comes in from the left. */
+[dir="rtl"] .lgw-slide {
+  animation-name: lgw-in-back;
+}
+[dir="rtl"] .lgw-slide[data-dir="back"] {
+  animation-name: lgw-in-next;
+}
+@keyframes lgw-in-next {
+  from {
+    opacity: 0;
+    transform: translateX(28px);
+    filter: blur(4px);
+  }
+}
+@keyframes lgw-in-back {
+  from {
+    opacity: 0;
+    transform: translateX(-28px);
+    filter: blur(4px);
+  }
+}
+/* Ink-relative (currentColor), so the cards read on the dark slab and on every Orbit colour tile, light or dark. */
+.lgw-choice {
+  border: 1px solid color-mix(in srgb, currentColor 10%, transparent);
+  background: linear-gradient(180deg, color-mix(in srgb, currentColor 8%, transparent), color-mix(in srgb, currentColor 3%, transparent));
+  color: var(--lb-text);
+  transition: border-color 160ms ease, translate 160ms ease;
+}
+.lgw-choice:hover {
+  border-color: color-mix(in srgb, currentColor 22%, transparent);
+}
+.lgw-choice[aria-checked="true"] {
+  border-color: color-mix(in srgb, currentColor 70%, transparent);
+  background: linear-gradient(180deg, color-mix(in srgb, currentColor 16%, transparent), color-mix(in srgb, currentColor 5%, transparent));
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.14);
+}
+.lgw-choice:active {
+  translate: 0 1px;
+}
+/* Mini stage: a window above a dock icon, replaying the picked motion once per click. */
+.lgw-stage {
+  position: relative;
+  height: 72px;
+  overflow: hidden;
+  border-radius: 10px; /* card 18 − padding 8 */
+  background: linear-gradient(180deg in oklch, rgb(40 46 62 / 0.9), rgb(18 21 30 / 0.9));
+}
+.lgw-dock {
+  position: absolute;
+  bottom: 6px;
+  left: 50%;
+  width: 64px;
+  height: 12px;
+  translate: -50% 0;
+  border-radius: 6px;
+  background: rgb(255 255 255 / 0.14);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.12);
+}
+.lgw-dock::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 50%;
+  width: 6px;
+  height: 6px;
+  translate: -50% 0;
+  border-radius: 2px;
+  background: var(--lb-accent);
+}
+.lgw-win {
+  position: absolute;
+  top: 8px;
+  left: 50%;
+  width: 68px;
+  height: 40px;
+  margin-left: -34px;
+  border-radius: 6px;
+  background: linear-gradient(180deg, rgb(255 255 255 / 0.92) 0 9px, rgb(226 230 238 / 0.9) 9px);
+  box-shadow: 0 4px 10px rgb(0 0 0 / 0.35);
+  transform-origin: 50% 100%;
+}
+.lgw-stage[data-play] .lgw-win {
+  animation: 1.6s both;
+}
+.lgw-stage[data-play="genie"] .lgw-win { animation-name: lgw-genie; }
+.lgw-stage[data-play="pop"] .lgw-win { animation-name: lgw-pop; transform-origin: 50% 50%; }
+.lgw-stage[data-play="glide"] .lgw-win { animation-name: lgw-glide; }
+.lgw-stage[data-play="windows"] .lgw-win { animation-name: lgw-windows; transform-origin: 50% 50%; }
+.lgw-stage[data-play="none"] .lgw-win { animation-name: lgw-none; animation-timing-function: step-end; }
+@keyframes lgw-genie {
+  0%, 100% { transform: none; clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%); opacity: 1; animation-timing-function: cubic-bezier(0.5, 0, 0.75, 0); }
+  16% { clip-path: polygon(0 0, 100% 0, 66% 100%, 34% 100%); }
+  36%, 64% { transform: translateY(14px) scale(0.12, 0.1); clip-path: polygon(38% 0, 62% 0, 54% 100%, 46% 100%); opacity: 0; animation-timing-function: cubic-bezier(0.25, 1, 0.5, 1); }
+  84% { clip-path: polygon(0 0, 100% 0, 66% 100%, 34% 100%); }
+}
+@keyframes lgw-pop {
+  0%, 100% { transform: none; opacity: 1; animation-timing-function: cubic-bezier(0.55, 0, 1, 0.45); }
+  30%, 64% { transform: scale(0.92); opacity: 0; animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1); }
+}
+/* Instant: a hard cut out and back in, no motion. */
+@keyframes lgw-none {
+  0%, 100% { opacity: 1; }
+  30%, 64% { opacity: 0; }
+}
+@keyframes lgw-glide {
+  0%, 100% { transform: none; opacity: 1; animation-timing-function: cubic-bezier(0.55, 0, 1, 0.45); }
+  32%, 64% { transform: translateY(14px); opacity: 0; animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1); }
+}
+/* Windows 11: shrinks to 30 % toward the dock icon and fades, on Windows' cubic-bezier(0, 0, 0, 1). */
+@keyframes lgw-windows {
+  0%, 100% { transform: none; opacity: 1; animation-timing-function: cubic-bezier(0, 0, 0, 1); }
+  24%, 64% { transform: translateY(26px) scale(0.3); opacity: 0; animation-timing-function: cubic-bezier(0, 0, 0, 1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lgw-slide,
+  .lgw-stage[data-play] .lgw-win {
+    animation: none;
+  }
+}
+
+/* ---------------------------------------------------------------- Gel switch (LiquidGlassToggle variant="gel", Settings)
+   Recessed glass track, emerald gel fill when on (the theme tile on matte themes), glossy white sphere thumb. */
+.lgt-gel {
+  position: relative;
+  flex-shrink: 0;
+  width: calc(var(--lgt-h) * 1.8);
+  height: var(--lgt-h);
+  padding: 0;
+  border: 0;
+  border-radius: 9999px;
+  cursor: pointer;
+  background: rgb(148 163 184 / 0.32);
+  box-shadow: inset 0 2px 4px rgb(15 23 42 / 0.18), inset 0 -1px 0 rgb(255 255 255 / 0.85), 0 0 0 1px rgb(255 255 255 / 0.7);
+}
+.lgt-gel::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(180deg, var(--gel-top, #34d399), var(--gel-bottom, #10b981));
+  box-shadow: inset 0 2px 3px rgb(255 255 255 / 0.5), inset 0 -2px 4px color-mix(in oklch, var(--gel-bottom, #10b981), black 45%), 0 4px 12px -2px color-mix(in oklch, var(--gel-bottom, #10b981) 45%, transparent);
+  opacity: 0;
+  transition: opacity 220ms ease;
+}
+.lgt-gel[aria-checked="true"]::before {
+  opacity: 1;
+}
+.lgt-gel:disabled {
+  cursor: default;
+  opacity: 0.45;
+}
+.lgt-gel-thumb {
+  position: absolute;
+  top: 2px;
+  inset-inline-start: 2px;
+  width: calc(var(--lgt-h) - 4px);
+  height: calc(var(--lgt-h) - 4px);
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 28%, #fff 0 30%, #f1f5f9 62%, #d8dfe8);
+  box-shadow: 0 3px 6px rgb(15 23 42 / 0.25), 0 1px 1.5px rgb(15 23 42 / 0.2), inset 0 -1.5px 2px rgb(148 163 184 / 0.45);
+  transition: translate 260ms cubic-bezier(0.34, 1.36, 0.64, 1), scale 160ms ease;
+}
+.lgt-gel[aria-checked="true"] .lgt-gel-thumb {
+  translate: calc(var(--lgt-h) * 0.8) 0;
+}
+[dir="rtl"] .lgt-gel[aria-checked="true"] .lgt-gel-thumb {
+  translate: calc(var(--lgt-h) * -0.8) 0;
+}
+.lgt-gel:active:not(:disabled) .lgt-gel-thumb {
+  scale: 1.08 0.94;
+}
+@media (prefers-reduced-motion: reduce) {
+  .lgt-gel::before,
+  .lgt-gel-thumb {
+    transition-duration: 1ms;
+  }
+}
+
+/* ---------------------------------------------------------------- Clear liquid-glass Settings (`.lgs` scope)
+   Dark clear glass over the live desktop behind the window (PanelBackdrop: excluded-from-capture DXGI
+   region). The panels show it through a light blur (the fractal-noise distortion was removed 2026-12-02). White text everywhere; PanelBackdrop's mean luminance sets `--g-dim`
+   (backdrop brightness under the panels) and `--g-veil` (smoke over the window) so it holds over bright
+   desktops. `data-backdrop="none"` (no capture: Settings on another screen than the dock) falls back to
+   solid smoked glass. Every surface reads the tokens below. */
+.lgs {
+  --lb-text: #f8fafc;
+  --lb-muted: rgb(241 245 249 / 0.82);
+  --lb-faint: rgb(241 245 249 / 0.7);
+  --lb-card: rgb(255 255 255 / 0.07);
+  --lb-card-hover: rgb(255 255 255 / 0.13);
+  --lb-track: rgb(255 255 255 / 0.1);
+  --lb-menu: rgb(20 23 30 / 0.96);
+  --lb-border: 1px solid rgb(255 255 255 / 0.12);
+  --lb-green: #4ade80;
+  --lb-red: #f87171;
+  --lb-amber: #fbbf24;
+  --g-hair: rgb(255 255 255 / 0.1);
+  --g-title-shadow: 0 1px 3px rgb(0 0 0 / 0.65);
+  /* Set per frame by PanelBackdrop from the desktop's luminance; these are the first-frame defaults. */
+  --g-dim: 0.8;
+  --g-veil: 0.2;
+  text-shadow: 0 1px 2px rgb(0 0 0 / 0.35);
+}
+.lgs[data-backdrop="none"] {
+  background: rgb(12 14 19 / 0.94);
+}
+/* The window's own glass edge, drawn above the live backdrop. */
+.lgs::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  border-radius: inherit;
+  pointer-events: none;
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.14), inset 0 1px 0 rgb(255 255 255 / 0.2);
+}
+.lgs-glass {
+  background: linear-gradient(180deg, rgb(255 255 255 / 0.07), rgb(255 255 255 / 0.02));
+  backdrop-filter: blur(3px) saturate(150%) brightness(var(--g-dim, 0.8));
+  border: 1px solid rgb(255 255 255 / 0.16);
+  box-shadow:
+    0 16px 40px -8px rgb(0 0 0 / 0.45),
+    inset 0 1px 0 rgb(255 255 255 / 0.24),
+    inset 1px 0 0 rgb(255 255 255 / 0.06),
+    inset 0 -1px 0 rgb(255 255 255 / 0.04),
+    inset 0 0 22px rgb(160 200 255 / 0.07);
+}
+/* Readability: matte, nearly opaque surfaces so labels never compete with a bright or busy wallpaper.
+   Slate text tokens hold >= 7:1 (AAA) on every surface below. */
+.lgs-main,
+.lgs-side {
+  --lb-text: #f8fafc;
+  --lb-muted: #cbd5e1;
+  --lb-faint: #a8b3c4;
+  backdrop-filter: blur(32px) saturate(1.2);
+}
+.lgs-main {
+  margin-block: 12px;
+  margin-inline-end: 12px;
+  border-radius: 20px;
+  background: rgb(14 16 22 / 0.94);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.1);
+}
+.lgs .lgs-side {
+  background: rgb(20 23 31 / 0.9);
+  border-color: rgb(255 255 255 / 0.14);
+}
+.lgs-main .lgs-glass {
+  background: rgb(28 32 42 / 0.92);
+  backdrop-filter: none;
+  border: 1px solid rgb(255 255 255 / 0.14);
+}
+
+/* Start menu glass (SystemMenu `MenuGlass`): the captured desktop behind the card, frosted like Windows'
+   acrylic but clearer, with a top sheen and a smoke veil scaled by the desktop's luminance (--g-dim /
+   --g-veil from PanelBackdrop) so white type holds on any wallpaper. Smoked fallback until a frame is live. */
+.lb-menu-glass {
+  transition: background-color 220ms ease;
+}
+/* Until the desktop frame lands (a slow PC took seconds) or when none comes, smoked glass: the card used to open as a
+   clear sheet and only frost later (#10). */
+.lb-menu-glass:not([data-state="live"]) {
+  background-color: rgb(14 16 22 / 0.86);
+}
+.lb-menu-glass:not([data-state="live"]) > canvas {
+  visibility: hidden;
+}
+.lb-menu-glass > canvas {
+  /* Scaled up a touch so the blurred edges never show the card's fallback through. */
+  transform: scale(1.08);
+  filter: blur(16px) saturate(1.7) brightness(var(--g-dim, 0.8));
+}
+.lb-menu-glass-veil {
+  background:
+    radial-gradient(120% 60% at 20% 0%, rgb(255 255 255 / 0.16), transparent 60%),
+    linear-gradient(180deg, rgb(255 255 255 / 0.08), rgb(255 255 255 / 0) 35%),
+    rgb(10 12 18 / calc(var(--g-veil, 0.2) + 0.18));
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.35), inset 0 0 24px rgb(255 255 255 / 0.05);
+}
+
+/* Small circular glass indicator in a card's top-right corner. */
+.lgs-orb {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  border: 1px solid rgb(255 255 255 / 0.3);
+  background: rgb(255 255 255 / 0.05);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.25);
+}
+/* Recessed pill fields: inputs, selects, and labels wrapping a transparent input (searches). */
+.lgs :is(input:not([type="range"], [type="checkbox"], [type="color"], .bg-transparent), select, textarea),
+.lgs label:has(> input.bg-transparent) {
+  border: 0;
+  border-radius: 9999px;
+  background: rgb(0 0 0 / 0.28);
+  color: var(--lb-text);
+  box-shadow: inset 0 1px 2px rgb(0 0 0 / 0.45), 0 0 0 1px rgb(255 255 255 / 0.1);
+}
+/* Doubled class: ties the pill rule above (0,2,1) and wins by order; its 9999 px radius clipped multi-line text. */
+.lgs.lgs textarea {
+  border-radius: 16px;
+}
+.lgs select option {
+  color: #0f172a;
+}
+.lgs ::placeholder {
+  color: var(--lb-faint);
+}
+/* Segmented control: recessed track, the active option a lit glass pill with a mint edge. */
+.lgs-seg {
+  background: rgb(0 0 0 / 0.25);
+  box-shadow: inset 0 1px 2px rgb(0 0 0 / 0.4), 0 0 0 1px rgb(255 255 255 / 0.08);
+}
+.lgs-seg > button {
+  background: transparent;
+  transition: scale 140ms ease;
+}
+.lgs-seg > button[aria-checked="true"],
+.lgs .lb-glass-capsule {
+  background: rgb(255 255 255 / 0.1);
+  box-shadow: 0 0 0 1px rgb(134 239 172 / 0.45), inset 0 1px 0 rgb(255 255 255 / 0.2), 0 4px 14px -4px rgb(0 0 0 / 0.5);
+}
+/* Buttons: clear glass secondary, gel-glass primary / violet / danger. */
+.lgs-btn,
+.lgs-primary,
+.lgs-violet,
+.lgs-danger {
+  border: 0;
+  border-radius: 9999px;
+  transition: scale 140ms ease;
+}
+.lgs-btn:hover:not(:disabled),
+.lgs-primary:hover:not(:disabled),
+.lgs-violet:hover:not(:disabled),
+.lgs-danger:hover:not(:disabled),
+.lgs-seg > button:hover:not(:disabled) {
+  scale: 1.02;
+}
+.lgs-btn {
+  background: rgb(255 255 255 / 0.08);
+  color: var(--lb-text);
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 0.16), inset 0 1px 0 rgb(255 255 255 / 0.18);
+}
+.lgs-primary,
+.lgs-violet,
+.lgs-danger {
+  color: #fff;
+  text-shadow: none;
+}
+.lgs-primary {
+  background: linear-gradient(180deg, #2563eb, #1d4ed8);
+  box-shadow: inset 0 2px 3px rgb(255 255 255 / 0.5), inset 0 -2px 4px rgb(30 58 138 / 0.4), 0 8px 20px rgb(37 99 235 / 0.35);
+}
+.lgs-violet {
+  background: linear-gradient(180deg, #7c3aed, #6d28d9);
+  box-shadow: inset 0 2px 3px rgb(255 255 255 / 0.45), inset 0 -2px 4px rgb(76 29 149 / 0.4), 0 8px 20px rgb(124 58 237 / 0.35);
+}
+.lgs-danger {
+  background: linear-gradient(180deg, #dc2626, #b91c1c);
+  box-shadow: inset 0 2px 3px rgb(255 255 255 / 0.45), inset 0 -2px 4px rgb(127 29 29 / 0.4), 0 8px 20px rgb(220 38 38 / 0.3);
+}
+/* Window-motion cards and their mini stage, as clear glass inside the panel. */
+.lgs .lgw-choice {
+  border: 1px solid rgb(255 255 255 / 0.14);
+  background: linear-gradient(180deg, rgb(255 255 255 / 0.07), rgb(255 255 255 / 0.02));
+  color: var(--lb-text);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.18), 0 6px 16px -6px rgb(0 0 0 / 0.5);
+}
+.lgs .lgw-choice[aria-checked="true"] {
+  border-color: rgb(134 239 172 / 0.55);
+  background: linear-gradient(180deg, rgb(134 239 172 / 0.14), rgb(255 255 255 / 0.03));
+}
+.lgs .lgw-stage {
+  background: rgb(0 0 0 / 0.3);
+  box-shadow: inset 0 1px 3px rgb(0 0 0 / 0.5), 0 0 0 1px rgb(255 255 255 / 0.06);
+}
+.lgs .lgw-dock {
+  background: rgb(255 255 255 / 0.18);
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 0.2);
+}
+
+/* Settings in an Orbit colour theme: the theme tile and its ink instead of dark glass over the desktop (the glass
+   themes keep the black glass above). `--th-ink` is the theme ink read at the root, before `.lgs` overrides it. */
+:root {
+  --th-ink: var(--lb-text);
+}
+:is([data-theme="beige"], [data-theme="obsidian"], [data-theme="cobalt"], [data-theme="purple"], [data-theme="teal"], [data-theme="frost"], [data-theme="rose"], [data-theme="orange"], [data-theme="cerulean"], [data-theme="black"]) .lgs {
+  --lb-text: var(--th-ink);
+  --lb-muted: color-mix(in oklch, var(--th-ink) 74%, transparent);
+  --lb-faint: color-mix(in oklch, var(--th-ink) 60%, transparent);
+  --lb-card: color-mix(in oklch, var(--th-ink) 6%, transparent);
+  --lb-card-hover: color-mix(in oklch, var(--th-ink) 11%, transparent);
+  --lb-track: color-mix(in oklch, var(--th-ink) 10%, transparent);
+  --lb-menu: var(--lb-surface);
+  --lb-border: 1px solid color-mix(in oklch, var(--th-ink) 12%, transparent);
+  --g-hair: color-mix(in oklch, var(--th-ink) 9%, transparent);
+  --g-title-shadow: none;
+  text-shadow: none;
+  background: var(--lb-surface);
+}
+/* Status colours dark enough to read on the light tiles. */
+:is([data-theme="beige"], [data-theme="frost"], [data-theme="rose"], [data-theme="orange"]) .lgs {
+  --lb-green: oklch(52% 0.14 150);
+  --lb-red: oklch(52% 0.19 25);
+  --lb-amber: oklch(58% 0.13 70);
+}
+/* No desktop behind a matte window: the capture and its smoke stay hidden. */
+:is([data-theme="beige"], [data-theme="obsidian"], [data-theme="cobalt"], [data-theme="purple"], [data-theme="teal"], [data-theme="frost"], [data-theme="rose"], [data-theme="orange"], [data-theme="cerulean"], [data-theme="black"]) .lgs > [aria-hidden].absolute {
+  display: none;
+}
+:is([data-theme="beige"], [data-theme="obsidian"], [data-theme="cobalt"], [data-theme="purple"], [data-theme="teal"], [data-theme="frost"], [data-theme="rose"], [data-theme="orange"], [data-theme="cerulean"], [data-theme="black"]) .lgs::after {
+  box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--th-ink) 12%, transparent);
+}
+:is([data-theme="beige"], [data-theme="obsidian"], [data-theme="cobalt"], [data-theme="purple"], [data-theme="teal"], [data-theme="frost"], [data-theme="rose"], [data-theme="orange"], [data-theme="cerulean"], [data-theme="black"]) :is(.lgs-main, .lgs-side) {
+  --lb-text: var(--th-ink);
+  --lb-muted: color-mix(in oklch, var(--th-ink) 74%, transparent);
+  --lb-faint: color-mix(in oklch, var(--th-ink) 60%, transparent);
+  backdrop-filter: none;
+}
+:is([data-theme="beige"], [data-theme="obsidian"], [data-theme="cobalt"], [data-theme="purple"], [data-theme="teal"], [data-theme="frost"], [data-theme="rose"], [data-theme="orange"], [data-theme="cerulean"], [data-theme="black"]) .lgs-main {
+  background: color-mix(in oklch, var(--lb-surface), var(--th-ink) 4%);
+  box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--th-ink) 8%, transparent);
+}
+:is([data-theme="beige"], [data-theme="obsidian"], [data-theme="cobalt"], [data-theme="purple"], [data-theme="teal"], [data-theme="frost"], [data-theme="rose"], [data-theme="orange"], [data-theme="cerulean"], [data-theme="black"]) .lgs .lgs-side,
+:is([data-theme="beige"], [data-theme="obsidian"], [data-theme="cobalt"], [data-theme="purple"], [data-theme="teal"], [data-theme="frost"], [data-theme="rose"], [data-theme="orange"], [data-theme="cerulean"], [data-theme="black"]) .lgs-main .lgs-glass {
+  background: color-mix(in oklch, var(--lb-surface), var(--th-ink) 7%);
+  border: 1px solid color-mix(in oklch, var(--th-ink) 10%, transparent);
+  box-shadow: none;
+}
+:is([data-theme="beige"], [data-theme="obsidian"], [data-theme="cobalt"], [data-theme="purple"], [data-theme="teal"], [data-theme="frost"], [data-theme="rose"], [data-theme="orange"], [data-theme="cerulean"], [data-theme="black"]) .lgs :is(input:not([type="range"], [type="checkbox"], [type="color"], .bg-transparent), select, textarea),
+:is([data-theme="beige"], [data-theme="obsidian"], [data-theme="cobalt"], [data-theme="purple"], [data-theme="teal"], [data-theme="frost"], [data-theme="rose"], [data-theme="orange"], [data-theme="cerulean"], [data-theme="black"]) .lgs label:has(> input.bg-transparent),
+:is([data-theme="beige"], [data-theme="obsidian"], [data-theme="cobalt"], [data-theme="purple"], [data-theme="teal"], [data-theme="frost"], [data-theme="rose"], [data-theme="orange"], [data-theme="cerulean"], [data-theme="black"]) .lgs-seg,
+:is([data-theme="beige"], [data-theme="obsidian"], [data-theme="cobalt"], [data-theme="purple"], [data-theme="teal"], [data-theme="frost"], [data-theme="rose"], [data-theme="orange"], [data-theme="cerulean"], [data-theme="black"]) .lgs .lgw-stage {
+  background: color-mix(in oklch, var(--th-ink) 7%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--th-ink) 10%, transparent);
+}
+:is([data-theme="beige"], [data-theme="obsidian"], [data-theme="cobalt"], [data-theme="purple"], [data-theme="teal"], [data-theme="frost"], [data-theme="rose"], [data-theme="orange"], [data-theme="cerulean"], [data-theme="black"]) .lgs-seg > button[aria-checked="true"],
+:is([data-theme="beige"], [data-theme="obsidian"], [data-theme="cobalt"], [data-theme="purple"], [data-theme="teal"], [data-theme="frost"], [data-theme="rose"], [data-theme="orange"], [data-theme="cerulean"], [data-theme="black"]) .lgs .lb-glass-capsule {
+  background: var(--lb-surface);
+  box-shadow: 0 0 0 1px color-mix(in oklch, var(--th-ink) 22%, transparent);
+}
+:is([data-theme="beige"], [data-theme="obsidian"], [data-theme="cobalt"], [data-theme="purple"], [data-theme="teal"], [data-theme="frost"], [data-theme="rose"], [data-theme="orange"], [data-theme="cerulean"], [data-theme="black"]) .lgs-btn {
+  background: color-mix(in oklch, var(--th-ink) 7%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--th-ink) 14%, transparent);
+}
+:is([data-theme="beige"], [data-theme="obsidian"], [data-theme="cobalt"], [data-theme="purple"], [data-theme="teal"], [data-theme="frost"], [data-theme="rose"], [data-theme="orange"], [data-theme="cerulean"], [data-theme="black"]) .lgs-primary {
+  background: var(--th-ink);
+  color: var(--lb-surface);
+  box-shadow: none;
+}
+:is([data-theme="beige"], [data-theme="obsidian"], [data-theme="cobalt"], [data-theme="purple"], [data-theme="teal"], [data-theme="frost"], [data-theme="rose"], [data-theme="orange"], [data-theme="cerulean"], [data-theme="black"]) .lgs-orb {
+  border-color: color-mix(in oklch, var(--th-ink) 30%, transparent);
+  background: transparent;
+  box-shadow: none;
+}
+:is([data-theme="beige"], [data-theme="obsidian"], [data-theme="cobalt"], [data-theme="purple"], [data-theme="teal"], [data-theme="frost"], [data-theme="rose"], [data-theme="orange"], [data-theme="cerulean"], [data-theme="black"]) .lgs .lgw-choice {
+  border-color: color-mix(in oklch, var(--th-ink) 12%, transparent);
+  background: transparent;
+  box-shadow: none;
+}
+:is([data-theme="beige"], [data-theme="obsidian"], [data-theme="cobalt"], [data-theme="purple"], [data-theme="teal"], [data-theme="frost"], [data-theme="rose"], [data-theme="orange"], [data-theme="cerulean"], [data-theme="black"]) .lgs .lgw-choice[aria-checked="true"] {
+  border-color: color-mix(in oklch, var(--th-ink) 60%, transparent);
+  background: color-mix(in oklch, var(--th-ink) 8%, transparent);
+}
+:is([data-theme="beige"], [data-theme="obsidian"], [data-theme="cobalt"], [data-theme="purple"], [data-theme="teal"], [data-theme="frost"], [data-theme="rose"], [data-theme="orange"], [data-theme="cerulean"], [data-theme="black"]) .lgs .lgw-dock {
+  background: color-mix(in oklch, var(--th-ink) 16%, transparent);
+  box-shadow: 0 0 0 1px color-mix(in oklch, var(--th-ink) 18%, transparent);
+}
+
+/* « Cadre image »: concentric glass frame with a soft specular rim over the picture. */
+.lb-frame::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.16), inset 0 1px 0 rgb(255 255 255 / 0.28);
+  background: linear-gradient(180deg in oklch, rgb(255 255 255 / 0.14), transparent 42%);
+}
+/* Looping presets: slow gradient drift, paused with every animation when the dock hides. The gradient is a
+   3x3 oversized layer moved by transform (compositor-only: no repaint per frame); its offsets match the old
+   `background-position: 0% 40%` -> `100% 60%` on a 300% background (offset = -2/3 x position of the layer).
+   ~30 updates/s instead of the display rate (each frame re-presents the whole transparent dock window): the
+   ease-in-out curve is sampled every 10 % below and each segment moves in 42 steps (420 over 14 s). */
+.lb-frame-preset {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 300%;
+  height: 300%;
+  animation: lb-frame-drift 14s steps(42) infinite alternate;
+}
+/* « Mode économie »: the preset holds still. */
+html[data-eco="true"] .lb-frame-preset {
+  animation-play-state: paused;
+}
+.lb-frame-aurora { background-image: linear-gradient(120deg in oklch, oklch(62% 0.17 160), oklch(48% 0.2 265), oklch(70% 0.15 200)); }
+.lb-frame-dusk { background-image: linear-gradient(120deg in oklch, oklch(58% 0.19 25), oklch(42% 0.17 320), oklch(74% 0.13 70)); }
+.lb-frame-mono { background-image: linear-gradient(120deg in oklch, oklch(22% 0.01 270), oklch(48% 0.01 270), oklch(30% 0.01 270)); }
+@keyframes lb-frame-drift {
+  0% { transform: translate(0%, -26.667%); }
+  10% { transform: translate(-1.315%, -26.93%); }
+  20% { transform: translate(-5.444%, -27.756%); }
+  30% { transform: translate(-12.493%, -29.166%); }
+  40% { transform: translate(-22.126%, -31.092%); }
+  50% { transform: translate(-33.334%, -33.334%); }
+  60% { transform: translate(-44.541%, -35.575%); }
+  70% { transform: translate(-54.174%, -37.501%); }
+  80% { transform: translate(-61.223%, -38.911%); }
+  90% { transform: translate(-65.352%, -39.737%); }
+  100% { transform: translate(-66.667%, -40%); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lb-frame-preset { animation: none; }
+}
+
+/* Hug the icon or the icon and value without a full-width empty slot. */
+.lb-card[data-fit] {
+  padding: 2px 6px;
+  gap: 4px;
+  min-width: var(--lb-cell);
+}
+.lb-card[data-fit] > div {
+  gap: 5px;
+}
+.lb-card[data-fit="icon"] {
+  padding-inline: 5px;
+}
+
+/* Keep the native dock, drag coordinates and popovers at their normal scale.
+   Only the contents inside a widget use the denser spacing. */
+.lb-pill .lb-card[data-span] > * {
+  zoom: 0.88;
+}
+.lb-card.lb-padded {
+  padding-inline: 7px;
+}
+@media (prefers-reduced-motion: reduce) {
+  /* The global 1ms duration can interpolate text metrics for a frame after changing span. */
+  .lb-pill .lb-card[data-span] * {
+    transition-duration: 0s !important;
+  }
+}
+.lb-card[data-span] .leading-tight {
+  line-height: 1.08;
+}
+.lb-pill:not([data-orient]) .lb-card[data-span="1x1"] > .gap-2 {
+  gap: 5px;
+}
+[data-size="xs"] .lb-card[data-span] {
+  --lb-large: 12px;
+}
+[data-size="xs"] .lb-card[data-span="1x1"].lb-padded {
+  padding-inline: 5px;
+}
+.lb-pill .lb-card .lb-transport {
+  gap: 4px;
+}
+.lb-transport > button {
+  width: var(--lb-play, 24px);
+  height: var(--lb-play, 24px);
+}
+[data-size="xs"] .lb-transport {
+  --lb-play: 19px;
+}
+[data-size="compact"] .lb-transport {
+  --lb-play: 22px;
+}
+.lb-card .lb-tiers {
+  gap: 1px;
+}
+[data-size="xs"] .lb-card .lb-tiers,
+[data-size="compact"] .lb-card .lb-tiers {
+  gap: 0;
+}
+.lb-tier {
+  line-height: 1;
+  font-size: var(--lb-small);
+}
+[data-size="large"] .lb-tier {
+  line-height: 1.15;
+}
+[data-size="xs"] .lb-card .lb-hour-labels,
+[data-size="compact"] .lb-card .lb-hour-labels {
+  display: none;
+}
+.lb-pill .lb-card.lb-battery {
+  gap: 6px;
+}
+.lb-battery > span {
+  width: 34px;
+}
+.lb-battery-value {
+  visibility: hidden;
+  white-space: nowrap;
+}
+.lb-battery:hover .lb-battery-value {
+  visibility: visible;
+}
+.lb-battery:hover:has(.lb-battery-value) .lb-battery-glyph {
+  visibility: hidden;
+}
+
+/* Side dock: square tiles as wide as the bar is thick (a 1x1 unit = the tile height). */
+.lb-pill[data-orient="vertical"] {
+  --lb-unit: var(--lb-cell);
+}
+/* Square side-dock tiles: icon over a short value, centred; secondary lines live in the tooltip / flyout. */
+.lb-pill[data-orient="vertical"] .lb-card[data-fit] {
+  width: var(--lb-unit);
+}
+.lb-pill[data-orient="vertical"] .lb-tray-chevron {
+  height: var(--lb-cell);
+}
+/* Fixed-width squares need no StableValue sizer, and their value is centred. */
+.lb-pill[data-orient="vertical"] .lb-stable {
+  text-align: center;
+}
+.lb-pill[data-orient="vertical"] .lb-stable > [aria-hidden] {
+  display: none;
+}
+.lb-pill[data-orient="vertical"] .lb-card {
+  justify-content: center;
+  padding-inline: 2px;
+  font-size: calc(var(--lb-small) - 0.5px);
+  text-align: center;
+}
+.lb-pill[data-orient="vertical"] .lb-card > div,
+.lb-pill[data-orient="vertical"] .lb-card > button {
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  padding-inline: 0;
+  min-width: 0;
+  max-width: 100%;
+}
+.lb-pill[data-orient="vertical"] .lb-card :is(.lb-muted, .lb-faint):not(svg) {
+  display: none;
+}
+.lb-pill[data-orient="vertical"] .lb-card :is(span, div) {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.lb-pill[data-orient="vertical"] .lb-card :is(span, div) {
+  font-size: calc(var(--lb-small) - 0.5px) !important;
+  line-height: 1.15;
+}
+.lb-pill[data-orient="vertical"] .lb-card > :is(div, button) > :nth-child(n + 3):not(.lb-transport) {
+  display: none;
+}
+/* A column of square tiles reads cramped at the bar's 4-8 px gap (#15): a little more air between apps and
+   widgets. Only 1x1 tiles show here, so no multi-unit width depends on it. */
+.lb-pill[data-orient="vertical"] {
+  --lb-gap: 7px;
+}
+/* Column layout: the Windows button's gap goes below it (a side margin pushed it 3 px off centre) and the
+   apps separator turns into a short horizontal rule. */
+.lb-pill[data-orient="vertical"] .lb-winbtn {
+  margin-inline-end: 0;
+  margin-bottom: var(--lb-gap);
+}
+.lb-pill[data-orient="vertical"] .lb-apps-sep {
+  width: 55%;
+  height: 1px;
+  margin: calc(var(--lb-gap) + 2px) 0;
+}
+/* A square holds the icon and one value: what follows the first visible line (social deltas, sublabels) goes
+   to the tooltip / flyout. Muted labels before the value are already hidden, so they do not count. */
+.lb-pill[data-orient="vertical"] .lb-card > :is(div, button) > div > :not(.lb-muted, .lb-faint) ~ * {
+  display: none;
+}
+/* « Cadre image » on a side dock: the tile runs along the column (ratio = length along the bar / thickness,
+   as on a horizontal dock) and keeps its picture whole: none of the square-tile text rules apply inside. */
+.lb-pill[data-orient="vertical"] .lb-card.lb-frame {
+  width: var(--lb-unit) !important;
+  height: calc(var(--lb-unit) * min(var(--frame-ratio, 1), 4)) !important;
+  padding: 0;
+}
+.lb-pill[data-orient="vertical"] .lb-frame :is(span, div) {
+  max-width: none;
+}
+.lb-pill[data-orient="vertical"] .lb-frame .lb-frame-resize {
+  top: auto;
+  inset-inline-start: 0;
+  width: auto;
+  height: 10px;
+  cursor: ns-resize;
+}
+.lb-pill[data-orient="vertical"] .lb-frame .lb-frame-resize::after {
+  inset: auto 30% 3px;
+  width: auto;
+  height: 3px;
+}
+/* A square keeps one control or the idle glyph, including when the cover is absent. */
+.lb-pill[data-orient="vertical"] [data-widget="media"] .lb-card > div > :not(.lb-transport, .lb-idle-art) {
+  display: none;
+}
+.lb-pill[data-orient="vertical"] [data-widget="media"] .lb-idle-art {
+  display: flex;
+  width: 100%;
+  height: 100%;
+  background: none !important;
+}
+.lb-pill[data-orient="vertical"] [data-widget="folders"] .lb-card {
+  padding: 1px;
+  gap: 0;
+}
+.lb-pill[data-orient="vertical"] [data-widget="folders"] svg {
+  max-width: 100%;
+}
+
+/* « Afficher le bureau »: a thin strip at the end of the dock (a wider invisible hit area around a 4 px line). */
+.lb-desktop-strip {
+  position: relative;
+  flex-shrink: 0;
+  align-self: stretch;
+  width: 14px;
+  margin-inline-start: 2px;
+  border: none;
+  padding: 0;
+  background: none;
+  cursor: pointer;
+}
+.lb-desktop-strip::after {
+  content: "";
+  position: absolute;
+  inset: 22% 5px;
+  border-radius: 999px;
+  background: var(--lb-text);
+  opacity: 0.4;
+  transition: opacity 160ms ease, inset 160ms ease;
+}
+.lb-desktop-strip:hover::after,
+.lb-desktop-strip:focus-visible::after {
+  opacity: 0.8;
+  inset: 16% 4.5px;
+}
+/* « Pleine largeur »: Start and the widgets stay centred, « show desktop » sits in the far corner like Windows'. Only the
+   inner edge keeps a hairline: the other three touch the screen edge. */
+.lb-pill[data-full] .lb-desktop-strip {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: 0;
+}
+.lb-pill[data-full="bottom"] {
+  border-width: 1px 0 0;
+}
+.lb-pill[data-full="top"] {
+  border-width: 0 0 1px;
+}
+.lb-pill[data-orient="vertical"] .lb-desktop-strip {
+  width: auto;
+  height: 14px;
+  margin-inline-start: 0;
+  margin-block-start: 2px;
+}
+.lb-pill[data-orient="vertical"] .lb-desktop-strip::after {
+  inset: 5px 22%;
+}
+.lb-pill[data-orient="vertical"] .lb-desktop-strip:hover::after {
+  inset: 4.5px 16%;
+}
+@media (prefers-reduced-motion: reduce) {
+  .lb-desktop-strip::after {
+    transition: none;
+  }
+}
+
+/* Settings search: the row a result jumped to glows once. */
+.lgs-flash {
+  animation: lgs-flash 1.6s ease-out;
+  border-radius: 10px;
+}
+@keyframes lgs-flash {
+  0%,
+  35% {
+    background: color-mix(in oklch, var(--set-accent) 22%, transparent);
+  }
+  100% {
+    background: transparent;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lgs-flash {
+    animation-duration: 0.01s;
+  }
+}
+
+/* Image Frame: a grab strip on the right edge (wider than it looks), a short bar shown on hover. */
+.lb-frame-resize {
+  position: absolute;
+  top: 0;
+  inset-inline-end: 0;
+  bottom: 0;
+  width: 10px;
+  cursor: ew-resize;
+  touch-action: none;
+}
+.lb-frame-resize::after {
+  content: "";
+  position: absolute;
+  top: 30%;
+  bottom: 30%;
+  right: 3px;
+  width: 3px;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.85);
+  box-shadow: 0 0 3px rgb(0 0 0 / 0.5);
+  opacity: 0;
+  transition: opacity 140ms ease;
+}
+.lb-frame:hover .lb-frame-resize::after,
+.lb-frame-resize:active::after {
+  opacity: 1;
+}
