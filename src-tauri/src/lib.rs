@@ -506,7 +506,7 @@ fn run_dock(session_ready: Option<win32::session_shell::ReadySignal>) {
             window_manager::start_fullscreen_watch(handle.clone());
             graphics::start(handle.clone());
             graphics::configure(&handle, settings.uses_glass_capture(), settings.capture_visible, settings.glass_all_monitors);
-            win32::memory::start();
+            win32::memory::start(handle.clone());
             win32::media_smtc::start(handle.clone());
             win32::audio::start(handle.clone());
             if let Some(pins) = handle.state::<AppState>().db.kv_get("pinned_apps").and_then(|j| serde_json::from_str(&j).ok()) {

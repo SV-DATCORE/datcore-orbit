@@ -323,6 +323,7 @@ impl VisibilityWatch {
             memory::request_trim(Duration::from_secs(3));
         }
         super::super::telemetry::set_dock_hidden(all_hidden);
+        memory::set_docks_hidden(all_hidden);
         poll
     }
 }
