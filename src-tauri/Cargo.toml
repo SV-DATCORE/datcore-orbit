@@ -1,6 +1,6 @@
 [package]
 name = "orbit"
-version = "2.1.19"
+version = "2.1.20"
 description = "Floating smart widget dock for Windows"
 authors = ["SV DATCORE"]
 license = "MIT"
